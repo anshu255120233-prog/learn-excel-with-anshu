@@ -1,7 +1,8 @@
 /* ---- formula engine (no eval) ---- */
-const COLS="ABCDEFGH".split(""),ROWS=12;let raw={};
+let SHEETS=[{name:"Sheet1",raw:{},fm:{}}],ACT=0;const COLS="ABCDEFGHIJKL".split(""),ROWS=60;let raw={};
 function load(ds){raw={};ds.forEach((r,i)=>r.forEach((v,j)=>raw[COLS[j]+(i+1)]=String(v)));raw.A12="Answer"}
-function tok(s){const re=/\s*(?:(\d+\.?\d*)|"([^"]*)"|(\$?[A-Za-z]+\$?\d+(?::\$?[A-Za-z]+\$?\d+)?)(?![\w(])|([A-Za-z_][\w.]*)|(<>|<=|>=|[-+*\/^&=<>(),]))/y;const o=[];while(re.lastIndex<s.length){if(/^\s*$/.test(s.slice(re.lastIndex)))break;const p=re.lastIndex+1,m=re.exec(s);if(!m)throw Error("Unexpected character at position "+p);o.push(m[1]?{t:"n",v:+m[1]}:m[2]!==undefined?{t:"s",v:m[2]}:m[3]?{t:"r",v:m[3].replace(/\$/g,"").toUpperCase()}:m[4]?{t:"f",v:m[4].toUpperCase()}:{t:"o",v:m[5]})}return o}
+function normRef(s){const i=s.lastIndexOf("!");return s.slice(0,i+1)+s.slice(i+1).replace(/\$/g,"").toUpperCase()}
+function tok(s){const re=/\s*(?:(\d+\.?\d*)|"([^"]*)"|((?:(?:\'[^\']+\'|[A-Za-z_]\w*)!)?\$?[A-Za-z]+\$?\d+(?::\$?[A-Za-z]+\$?\d+)?)(?![\w(])|([A-Za-z_][\w.]*)|(<>|<=|>=|[-+*\/^&=<>(),]))/y;const o=[];while(re.lastIndex<s.length){if(/^\s*$/.test(s.slice(re.lastIndex)))break;const p=re.lastIndex+1,m=re.exec(s);if(!m)throw Error("Unexpected character at position "+p);o.push(m[1]?{t:"n",v:+m[1]}:m[2]!==undefined?{t:"s",v:m[2]}:m[3]?{t:"r",v:normRef(m[3])}:m[4]?{t:"f",v:m[4].toUpperCase()}:{t:"o",v:m[5]})}return o}
 function parse(t){let p=0;const nx=()=>t[p++],O=v=>t[p]&&t[p].t==="o"&&t[p].v===v;
 const lv=(ops,sub)=>()=>{let l=sub();while(t[p]&&t[p].t==="o"&&ops.includes(t[p].v)){const o=nx().v;l={k:"b",o,l,r:sub()}}return l};
 function un(){if(O("-")){nx();return{k:"u",e:un()}}return pr()}
@@ -13,14 +14,15 @@ if(x.v==="TRUE"||x.v==="FALSE")return{k:"v",v:x.v==="TRUE"};throw Error("Unknown
 if(x.v==="("){const e=cmp();if(!O(")"))throw Error("Missing closing parenthesis");nx();return e}throw Error('Unexpected "'+x.v+'"')}
 const r=cmp();if(p<t.length)throw Error('Unexpected "'+t[p].v+'"');return r}
 const ci=c=>c.charCodeAt(0)-65;
-function pc(a){const m=/^([A-Z]+)(\d+)$/.exec(a);if(!m||m[1].length>1||ci(m[1])>7||+m[2]<1||+m[2]>ROWS)throw Error("Invalid reference "+a+" (grid is A1:H"+ROWS+")");return[ci(m[1]),+m[2]]}
-function cellVal(k,seen){if(seen.includes(k))throw Error("Circular reference at "+k);const s=raw[k];if(s==null||s==="")return"";if(s[0]==="=")return ev(parse(tok(s.slice(1))),[...seen,k]);const n=Number(s);return s.trim()!==""&&!isNaN(n)?n:s}
-function range(s,seen){const[a,b]=s.split(":"),[c1,r1]=pc(a),[c2,r2]=pc(b);const o=[];for(let r=Math.min(r1,r2);r<=Math.max(r1,r2);r++){const w=[];for(let c=Math.min(c1,c2);c<=Math.max(c1,c2);c++)w.push(cellVal(COLS[c]+r,seen));o.push(w)}return o}
+function pc(a){const m=/^([A-Z]+)(\d+)$/.exec(a);if(!m||m[1].length>1||ci(m[1])>=COLS.length||+m[2]<1||+m[2]>ROWS)throw Error("Invalid reference "+a+" (grid is A1:"+COLS[COLS.length-1]+ROWS+")");return[ci(m[1]),+m[2]]}
+function inSheet(nm,fn){nm=nm.replace(/^'|'$/g,"");const j=SHEETS.findIndex(x=>x.name.toLowerCase()===nm.toLowerCase());if(j<0)throw Error("#REF! sheet "+nm+" not found");if(j===ACT)return fn();SHEETS[ACT].raw=raw;const kr=raw,ka=ACT;raw=SHEETS[j].raw;ACT=j;try{return fn()}finally{ACT=ka;raw=kr}}
+function cellVal(k,seen){const i=k.lastIndexOf("!");if(i>=0)return inSheet(k.slice(0,i),()=>cellVal(k.slice(i+1),seen));const key=SHEETS[ACT].name+"!"+k;if(seen.includes(key))throw Error("Circular reference at "+k);const s=raw[k];if(s==null||s==="")return"";if(s[0]==="=")return ev(parse(tok(s.slice(1))),[...seen,key]);const n=Number(s);return s.trim()!==""&&!isNaN(n)?n:s}
+function range(s,seen){const q=s.lastIndexOf("!");if(q>=0)return inSheet(s.slice(0,q),()=>range(s.slice(q+1),seen));const[a,b]=s.split(":"),[c1,r1]=pc(a),[c2,r2]=pc(b);const o=[];for(let r=Math.min(r1,r2);r<=Math.max(r1,r2);r++){const w=[];for(let c=Math.min(c1,c2);c<=Math.max(c1,c2);c++)w.push(cellVal(COLS[c]+r,seen));o.push(w)}return o}
 const num=v=>{const x=typeof v==="number"?v:v===""?0:typeof v==="boolean"?+v:Number(v);if(isNaN(x))throw Error("#VALUE! expected a number but got text");return x};
 const flat=a=>Array.isArray(a)?a.flat():[a],eq=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 function bin(o,l,r){if(o==="&")return String(l)+String(r);if("+-*/^".includes(o)){l=num(l);r=num(r);if(o==="/"&&r===0)throw Error("#DIV/0! division by zero");return o==="+"?l+r:o==="-"?l-r:o==="*"?l*r:o==="/"?l/r:Math.pow(l,r)}
 const both=typeof l==="number"&&typeof r==="number",a=both?l:String(l).toLowerCase(),b=both?r:String(r).toLowerCase();return{"=":a===b,"<>":a!==b,"<":a<b,">":a>b,"<=":a<=b,">=":a>=b}[o]}
-function ev(n,seen){switch(n.k){case"v":return n.v;case"r":if(n.v.includes(":"))return range(n.v,seen);pc(n.v);return cellVal(n.v,seen);case"u":return-num(ev(n.e,seen));case"b":return bin(n.o,ev(n.l,seen),ev(n.r,seen));
+function ev(n,seen){switch(n.k){case"v":return n.v;case"r":if(n.v.includes(":"))return range(n.v,seen);pc(n.v.slice(n.v.lastIndexOf("!")+1));return cellVal(n.v,seen);case"u":return-num(ev(n.e,seen));case"b":return bin(n.o,ev(n.l,seen),ev(n.r,seen));
 case"f":{if(n.n==="IFERROR"){try{return ev(n.a[0],seen)}catch(x){return n.a.length>1?ev(n.a[1],seen):""}}const f=F[n.n];if(!f)throw Error("Function "+n.n+" is not supported in this simulator");return f(...n.a.map(a=>ev(a,seen)))}}}
 function crit(c){if(typeof c!=="string")return v=>v===c;const m=/^(<>|<=|>=|=|<|>)?(.*)$/.exec(c),o=m[1]||"=",x=m[2],xn=x!==""&&!isNaN(x)?+x:null;
 return v=>{if(xn!==null&&typeof v==="number")return{"=":v===xn,"<>":v!==xn,"<":v<xn,">":v>xn,"<=":v<=xn,">=":v>=xn}[o];return o==="="?eq(v,x):o==="<>"?!eq(v,x):false}}
@@ -37,4 +39,4 @@ XLOOKUP:(v,l,r,nf)=>{const i=flat(l).findIndex(x=>eq(x,v));if(i<0){if(nf!==undef
 CONCAT:(...a)=>a.flatMap(flat).join(""),LEFT:(s,n=1)=>String(s).slice(0,num(n)),RIGHT:(s,n=1)=>{n=num(n);return n?String(s).slice(-n):""},LEN:s=>String(s).length};
 const fmt=v=>typeof v==="boolean"?(v?"TRUE":"FALSE"):typeof v==="number"?String(Number(v.toFixed(6))):Array.isArray(v)?"#VALUE!":String(v);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
-const disp=k=>{try{return fmt(cellVal(k,[]))}catch(e){return"#ERR"}};
+let disp=k=>{try{return fmt(cellVal(k,[]))}catch(e){return"#ERR"}};

@@ -16,7 +16,8 @@ lab:()=>`<h2>${t("lT")}</h2><div class="card"><h2>${t("aT")}</h2><p class="mut">
 data:()=>`<h2>${t("dT")}</h2><p class="mut">${t("dD")}</p>${[["emp","Employee Data (HR)",D],["sales","Sales Data",S]].map(([k,n,d])=>`<div class="card"><h2>${n}</h2>${table(d)}<div class="row"><button data-a="copy" data-k="${k}">${t("copy")}</button><button class="p" data-a="loadds" data-k="${k}">${t("load")}</button><span id="cp-${k}" class="mut"></span></div></div>`).join("")}`,
 about:()=>`<div class="card"><h2>${t("abT")}</h2><p><b>Anshu Singh</b><br>Satna, Madhya Pradesh, India</p><p>${t("abD")}</p></div>`};
 /* animation demo */
-function demoShell(){return`<div class="row"><button data-a="dm" data-m="v" class="${dm.mode==="v"?"p":""}">VLOOKUP</button><button data-a="dm" data-m="s" class="${dm.mode==="s"?"p":""}">SUMIF</button><button data-a="dm" data-m="i" class="${dm.mode==="i"?"p":""}">IF</button></div><div class="row"><label>${t("pick")}: <select id="dp" data-a="dpick">${(dm.mode==="v"?E.map(r=>r[0]):dm.mode==="s"?["HR","IT","Finance","Sales"]:["Marks >= 40"]).map(o=>`<option ${String(o)===dm.p?"selected":""}>${o}</option>`).join("")}</select></label><button class="p" data-a="play">▶ ${t("play")}</button></div><div id="demo" aria-live="polite">${demoHTML()}</div>`}
+function demoShell(){return`<div id="dsh">${demoInner()}</div>`}
+function demoInner(){return`<div class="row"><button data-a="dm" data-m="v" class="${dm.mode==="v"?"p":""}">VLOOKUP</button><button data-a="dm" data-m="s" class="${dm.mode==="s"?"p":""}">SUMIF</button><button data-a="dm" data-m="i" class="${dm.mode==="i"?"p":""}">IF</button></div><div class="row"><label>${t("pick")}: <select id="dp" data-a="dpick">${(dm.mode==="v"?E.map(r=>r[0]):dm.mode==="s"?["HR","IT","Finance","Sales"]:["Marks >= 40"]).map(o=>`<option ${String(o)===dm.p?"selected":""}>${o}</option>`).join("")}</select></label><button class="p" data-a="play">▶ ${t("play")}</button></div><div id="demo" aria-live="polite">${demoHTML()}</div>`}
 function demoHTML(){const{mode,p,i}=dm;let tot=0,found=false,f="",note="";
 const rows=E.map((r,k)=>{let c="",res="";if(i>=k){if(mode==="v"){const m=String(r[0])===p;if(m){c="hit";found=true}else if(!found)c="dim"}
 else if(mode==="s"){if(r[2]===p){c="hit";tot+=r[4]}else c="dim"}else{const ok=r[5]>=40;c=ok?"hit":"bad";res=ok?t("pass"):t("fail")}}
@@ -31,23 +32,23 @@ if(reduce){dm.i=dm.mode==="v"?E.findIndex(r=>String(r[0])===dm.p):7;paint();retu
 dm.tm=setInterval(()=>{dm.i++;paint();if(fin())clearInterval(dm.tm)},650)}
 function paint(){const d=document.getElementById("demo");if(d)d.innerHTML=demoHTML()}
 /* simulator */
-function gridHTML(){let h="<table class='g'><tr><th></th>"+COLS.map(c=>`<th>${c}</th>`).join("")+"</tr>";for(let r=1;r<=ROWS;r++)h+=`<tr><th>${r}</th>`+COLS.map(c=>`<td><input autocapitalize="off" autocomplete="off" spellcheck="false" data-c="${c}${r}" aria-label="${c}${r}" value="${esc(disp(c+r))}"></td>`).join("")+"</tr>";return h+"</table>"}
+function gridHTML(){let h="<table class='g "+frz()+"'><tr><th></th>"+COLS.map(c=>`<th data-col="${c}">${c}<i class="rz" data-rz="${c}"></i></th>`).join("")+"</tr>";for(let r=1;r<=ROWS;r++)h+=`<tr${rowHidden(r)}><th data-row="${r}">${r}</th>`+COLS.map(c=>`<td><input autocapitalize="off" autocomplete="off" spellcheck="false" data-c="${c}${r}" aria-label="${c}${r}" style="${cellStyle(c+r)}" value="${esc(disp(c+r))}"></td>`).join("")+"</tr>";return h+"</table>"}
 function refresh(skip){document.querySelectorAll(".g input").forEach(i=>{if(i!==skip)i.value=disp(i.dataset.c)})}
 function status(){const s=document.getElementById("st");if(!s)return;try{s.textContent=sel+" = "+fmt(cellVal(sel,[]))}catch(e){s.textContent="⚠ "+e.message}}
 function exbox(msg){const b=document.getElementById("exbox");if(!b)return;if(cur<0){b.innerHTML="";return}const e=EX[cur];
 b.innerHTML=`<p><b>${t("task")}:</b> ${L(e.task)}<br><span class="mut">${t("ans")}</span></p><div class="row"><button data-a="hint">💡 ${t("hint")}</button><button class="p" data-a="check">${t("check")}</button><button data-a="rst">${t("reset")}</button></div>${msg?`<div class="msg">${msg}</div>`:""}`}
 function loadEx(i){cur=i;hn=0;load(D);sel="B12";const g=document.getElementById("gw");if(g){g.innerHTML=gridHTML();document.getElementById("fb").value="";status();exbox()}}
-function check(){const e=EX[cur];let v;try{v=cellVal("B12",[])}catch(x){return exbox("⚠ "+x.message)}
+function check(){const e=EX[cur];let v;try{v=cellVal("B12",[])}catch(x){return exbox("⚠ "+x.message+" "+diagErr(x.message))}
 const ok=typeof e.exp==="number"?typeof v==="number"&&Math.abs(v-e.exp)<1e-6:eq(v,e.exp);
-exbox(ok?`✅ ${t("ok")}${L(e.ex)}<br>${t("solution")}: <code>${esc(e.sol)}</code>`:"❌ "+t("no"))}
-function render(){clearInterval(dm.tm);head();const r=route();if(r==="lab"&&(cur===4||Object.keys(raw).length===0)){cur=cur===4?0:cur;load(D)}if(r==="topic")setTopic();document.getElementById("app").innerHTML=V[r]();if(r==="lab"||r==="topic"){document.getElementById("fb").value=raw[sel]||"";exbox();status()}window.scrollTo(0,0)}
+exbox(ok?`✅ ${t("ok")}${L(e.ex)}<br>${t("solution")}: <code>${esc(e.sol)}</code>`:"❌ "+t("no")+" "+diag(e,v))}
+function render(){clearInterval(dm.tm);head();const r=route();if(r==="lab"&&(cur===4||(ACT===0&&Object.keys(raw).length===0))){cur=cur===4?0:cur;load(D)}if(r==="topic")setTopic();document.getElementById("app").innerHTML=V[r]();if(r==="lab"||r==="topic"){document.getElementById("fb").value=raw[sel]||"";exbox();status()}window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
 if(a==="lang"){lang=lang==="en"?"hi":"en";try{ST&&ST.setItem("lw-lang",lang)}catch(x){}const y=scrollY;render();scrollTo(0,y)}
-else if(a==="theme"){const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;d.dataset.theme=dark?"light":"dark"}
-else if(a==="dm"){dm.mode=b.dataset.m;dm.p=dm.mode==="v"?"103":dm.mode==="s"?"HR":"Marks >= 40";dm.i=-1;clearInterval(dm.tm);document.getElementById("demo").parentElement.innerHTML=demoShell()}
+else if(a==="theme"){const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;d.dataset.theme=dark?"light":"dark";try{localStorage.setItem("lw-theme",d.dataset.theme)}catch(x){}}
+else if(a==="dm"){dm.mode=b.dataset.m;dm.p=dm.mode==="v"?"103":dm.mode==="s"?"HR":"Marks >= 40";dm.i=-1;clearInterval(dm.tm);document.getElementById("dsh").innerHTML=demoInner()}
 else if(a==="play")play();
 else if(a==="ex"){load(D);loadEx(+b.dataset.i);render_btns()}else if(a==="free"){load(D);loadEx(-1);render_btns()}
-else if(a==="hint"){const h=EX[cur].hints;exbox(hn<h.length?"💡 "+L(h[hn++]):t("noh"))}
+else if(a==="hint"){const h=EX[cur].hints;exbox(hn<h.length?"💡 "+L(h[hn++]):"🔑 "+t("solution")+": <code>"+esc(EX[cur].sol)+"</code>")}
 else if(a==="check")check();else if(a==="rst"){loadEx(cur)}
 else if(a==="copy"){const d=b.dataset.k==="emp"?D:S,csv=d.map(r=>r.join(",")).join("\n"),o=document.getElementById("cp-"+b.dataset.k);
 (navigator.clipboard?navigator.clipboard.writeText(csv):Promise.reject()).then(()=>o.textContent=t("copied"),()=>o.textContent=t("cf"))}
@@ -56,7 +57,7 @@ function render_btns(){document.querySelectorAll("[data-a=ex],[data-a=free]").fo
 document.addEventListener("change",e=>{if(e.target.dataset.a==="dpick"){dm.p=e.target.value;dm.i=-1;clearInterval(dm.tm);paint()}});
 document.addEventListener("focusin",e=>{const i=e.target;if(i.dataset&&i.dataset.c){sel=i.dataset.c;i.value=raw[sel]||"";document.getElementById("fb").value=raw[sel]||"";status()}});
 document.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.c||e.target.id==="fb")refresh()});
-document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.c){raw[i.dataset.c]=i.value;document.getElementById("fb").value=i.value;status()}
-else if(i.id==="fb"){raw[sel]=i.value;const c=document.querySelector(`.g input[data-c="${sel}"]`);if(c)c.value=i.value;status()}});
+document.addEventListener("input",e=>{const i=e.target;if(i.dataset&&i.dataset.c){raw[i.dataset.c]=i.value;document.getElementById("fb").value=i.value;status();refresh(i)}
+else if(i.id==="fb"){raw[sel]=i.value;const c=document.querySelector(`.g input[data-c="${sel}"]`);if(c)c.value=i.value;status();refresh(c)}});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="fb"){e.target.blur();refresh()}});
 

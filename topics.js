@@ -65,7 +65,8 @@ const FL=LV.flatMap((l,i)=>l[2].split(", ").map((n,k)=>[i,k,n]));
 function expected(sol){const keep=raw;load(D);let v;try{v=ev(parse(tok(sol.slice(1))),[])}finally{raw=keep}return v}
 function topicInfo(){const m=/^t-(\d+)-(\d+)$/.exec(location.hash.slice(1));if(!m)return null;const i=+m[1],k=+m[2],l=LV[i];if(!l)return null;const n=l[2].split(", ")[k];return n?{i,k,l,n}:null}
 const DM={IF:["i","Marks >= 40"],SUMIF:["s","HR"],VLOOKUP:["v","103"]};
-function setTopic(){const o=topicInfo();load(D);sel="B12";hn=0;cur=-1;if(!o)return;const d=TD[o.n];
+let lastTp="";addEventListener("hashchange",()=>{lastTp=""});
+function setTopic(){const o=topicInfo();if(lastTp!==location.hash){if(typeof toSheet0==="function")toSheet0();load(D);lastTp=location.hash}sel="B12";hn=0;cur=-1;if(!o)return;const d=TD[o.n];
 if(d){EX[4]={lv:{en:"Topic lab",hi:"टॉपिक लैब"},task:{en:d.te,hi:d.th},exp:expected(d.sol),sol:d.sol,
 hints:[{en:"Syntax: "+d.fx,hi:"सिंटैक्स: "+d.fx},{en:"Start with "+d.sol.slice(0,d.sol.indexOf("(")+1)+" … and use the cell references shown in the grid.",hi:"शुरुआत "+d.sol.slice(0,d.sol.indexOf("(")+1)+" … से करें और ग्रिड के सेल रेफ़रेंस इस्तेमाल करें।"}],ex:{en:d.en,hi:d.hi}};cur=4}
 if(DM[o.n]){dm.mode=DM[o.n][0];dm.p=DM[o.n][1];dm.i=-1}}
