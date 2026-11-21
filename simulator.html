@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <title>Practical Simulator · Learn Excel with Anshu</title>
+    <link rel="stylesheet" href="simulator.css" />
+  </head>
+  <body>
+    <div id="top">
+      <a id="exit" href="index.html#lab" title="Back to lessons">← <span id="exl">Exit</span></a
+      ><b>Practical Simulator · Learn Excel with Anshu</b
+      ><button data-a="help" title="Keyboard shortcuts (F1)">⌨ <span class="hm">Shortcuts</span></button
+      ><button data-a="theme" title="Theme">◐</button>
+    </div>
+    <div id="mb" role="menubar"></div>
+    <div id="rib">
+      <div id="rtabs">
+        <button class="on" data-rt="h">Home</button><button data-rt="i">Insert</button><button data-rt="v">View</button>
+      </div>
+      <div class="rp on" id="rp-h">
+        <div class="grp">
+          <button class="rb big" data-a="paste">📋<br />Paste</button><button class="rb" data-a="cut">✂ Cut</button
+          ><button class="rb" data-a="copy">⧉ Copy</button><small>Clipboard</small>
+        </div>
+        <div class="grp">
+          <button class="rb" data-a="b"><b>B</b></button><button class="rb" data-a="i"><i>I</i></button
+          ><button class="rb" data-a="u"><u>U</u></button
+          ><label class="rb" title="Fill colour">▧<input type="color" id="bgc" value="#fff2a8" /></label
+          ><label class="rb" title="Text colour"><u>A</u><input type="color" id="tcc" value="#c00000" /></label
+          ><small>Font</small>
+        </div>
+        <div class="grp">
+          <button class="rb" data-a="al-left">⇤</button><button class="rb" data-a="al-center">↔</button
+          ><button class="rb" data-a="al-right">⇥</button><small>Alignment</small>
+        </div>
+        <div class="grp">
+          <button class="rb" data-a="cur">₹</button><button class="rb" data-a="pct">%</button
+          ><button class="rb" data-a="dec-">.0←</button><button class="rb" data-a="dec+">.00→</button
+          ><small>Number</small>
+        </div>
+        <div class="grp">
+          <button class="rb" data-a="insr">＋ Row</button><button class="rb" data-a="insc">＋ Column</button
+          ><button class="rb" data-a="delr">✕ Delete Row</button
+          ><button class="rb" data-a="delc">✕ Delete Column</button><small>Cells</small>
+        </div>
+        <div class="grp">
+          <button class="rb" data-a="fsup" title="Increase font size">A▲</button
+          ><button class="rb" data-a="fsdn" title="Decrease font size">A▼</button
+          ><select class="rb" id="fsz" aria-label="Font size">
+            <option value="">Size</option>
+            <option>8</option>
+            <option>9</option>
+            <option>10</option>
+            <option>11</option>
+            <option>12</option>
+            <option>14</option>
+            <option>16</option>
+            <option>18</option>
+            <option>20</option>
+            <option>24</option>
+            <option>28</option>
+            <option>36</option></select
+          ><button class="rb" data-a="up" title="UPPERCASE">AA</button
+          ><button class="rb" data-a="lo" title="lowercase">aa</button
+          ><button class="rb" data-a="pr" title="Proper Case">Aa</button><button class="rb" data-a="wrap">↵ Wrap</button
+          ><button class="rb" data-a="rhd">⇳ Row height</button><button class="rb" data-a="arh">AutoFit row</button
+          ><small>Font, Case &amp; Rows</small>
+        </div>
+        <div class="grp">
+          <button class="rb" data-a="m-merge">⊞ Merge ▾</button><button class="rb" data-a="m-bd">▦ Borders ▾</button
+          ><button class="rb" data-a="m-tb">▤ Format as Table ▾</button
+          ><button class="rb" data-a="ttc">⫼ Text to Columns</button><button class="rb" data-a="m-hide">👁 Hide ▾</button
+          ><button class="rb" data-a="cw">↔ Column width</button><small>Table &amp; Layout</small>
+        </div>
+        <div class="grp">
+          <button class="rb" data-a="fx">ƒx Function</button><button class="rb" data-a="sum">Σ AutoSum</button
+          ><button class="rb" data-a="sort">⇅ Sort A→Z</button><button class="rb" data-a="find">🔍 Find</button
+          ><button class="rb" data-a="repl">Replace</button><button class="rb" data-a="flash">⚡ Flash Fill</button
+          ><button class="rb" data-a="names">🏷 Names</button><small>Editing</small>
+        </div>
+      </div>
+      <div class="rp" id="rp-i">
+        <div class="grp">
+          <button class="rb" data-a="insra">Row above</button><button class="rb" data-a="insrb">Row below</button
+          ><button class="rb" data-a="inscl">Column left</button><button class="rb" data-a="inscr">Column right</button
+          ><button class="rb" data-a="newsheet">＋ New sheet</button
+          ><button class="rb" data-a="m-chart">📊 Chart ▾</button
+          ><button class="rb" data-a="pivot">▦ Pivot table</button><button class="rb" data-a="img">🖼 Image</button
+          ><button class="rb" data-a="m-draw">✏ Drawing ▾</button>
+        </div>
+      </div>
+      <div class="rp" id="rp-v">
+        <div class="grp">
+          <button class="rb" data-a="grid">Toggle gridlines</button
+          ><button class="rb" data-a="help">Keyboard shortcuts</button
+          ><button class="rb" data-a="ds-emp">Employee data</button
+          ><button class="rb" data-a="ds-hr">HR data (20 rows)</button
+          ><button class="rb" data-a="ds-sales">Sales data</button
+          ><button class="rb" data-a="reset">Reset workbook</button
+          ><button class="rb" data-a="save">💾 Save (Ctrl+S)</button>
+        </div>
+      </div>
+    </div>
+    <div id="fbar">
+      <input id="nb" aria-label="Name box" autocomplete="off" autocapitalize="off" /><span
+        style="color: var(--mut); font-style: italic"
+        >ƒx</span
+      ><input id="fb" aria-label="Formula bar" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    </div>
+    <div id="wrap" tabindex="0">
+      <table id="g"></table>
+      <input id="ed" hidden autocomplete="off" autocapitalize="off" spellcheck="false" />
+    </div>
+    <div id="st" role="status">Ready</div>
+    <div id="tabs"></div>
+    <div id="mbar">
+      <button data-a="undo" aria-label="Undo">↶</button><button data-a="redo" aria-label="Redo">↷</button
+      ><button data-a="cut" aria-label="Cut">✂</button><button data-a="copy" aria-label="Copy">⧉</button
+      ><button data-a="paste" aria-label="Paste">📋</button><button data-a="m-ins" aria-label="Insert">＋</button
+      ><button data-a="m-del" aria-label="Delete">🗑</button><button data-a="b" aria-label="Bold"><b>B</b></button
+      ><button data-a="m-more" aria-label="More">⋯</button>
+    </div>
+    <script src="simulator-engine.js"></script>
+    <script src="simulator-sheet.js"></script>
+    <script src="simulator-lab.js"></script>
+    <script src="simulator-menus.js"></script>
+    <script src="simulator-extras.js"></script>
+    <script src="simulator-objects.js"></script>
+    <script src="simulator-main.js"></script>
+  </body>
+</html>

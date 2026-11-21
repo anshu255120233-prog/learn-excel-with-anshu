@@ -1,14 +1,22 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Learn Excel with Anshu</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%231d6f42'/%3E%3Ctext x='20' y='29' text-anchor='middle' font-size='26' font-weight='800' fill='white' font-family='Georgia'%3EA%3C/text%3E%3C/svg%3E">
-<script>try{var th=localStorage.getItem("lw-theme");if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
+<script>(function(){var seen=[];function show(m){seen.push(m);var b=document.getElementById("bootmsg");if(!b){b=document.createElement("div");b.id="bootmsg";b.setAttribute("role","alert");b.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#fff3cd;color:#3b2f00;border:2px solid #f0ad00;border-radius:12px;padding:12px;font:14px/1.5 system-ui,sans-serif;max-height:45vh;overflow:auto";document.documentElement.appendChild(b)}b.textContent="Site problem: "+seen.slice(0,3).join("  |  ")+"  ->  Upload ALL files of the site (index.html, config.js, data.js, engine.js, app.js, topics.js, progress.js, sim.js, contact.js, main.js, style.css) to the SAME place and press Ctrl+F5."}
+addEventListener("error",function(e){var t=e.target;if(t&&t!==window&&(t.src||t.href))show("File not found: "+(t.src||t.href).split("/").pop());else show((e.message||"error")+(e.filename?" ("+e.filename.split("/").pop()+")":""))},true)})();</script>
+<script>try{var th=localStorage.getItem("lw-theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
+/* Security policy: applied on the real website (https). Skipped when the folder is opened directly from a PC (file://), where browsers treat it differently. */
+if(/^https?:$/.test(location.protocol)){var cs=document.createElement("meta");cs.httpEquiv="Content-Security-Policy";cs.content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://formspree.io https://api.emailjs.com; form-action 'self'; base-uri 'none'; object-src 'none'";document.head.appendChild(cs)}</script>
 <link rel="stylesheet" href="style.css"></head><body>
 <header id="hd"></header><main id="app"></main><footer id="ft"></footer>
+<script src="config.js"></script>
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 <script src="topics.js"></script>
+<script src="progress.js"></script>
 <script src="sim.js"></script>
+<script src="contact.js"></script>
 <script src="main.js"></script>
 </body></html>

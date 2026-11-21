@@ -1,0 +1,63 @@
+# Practical Simulator: developer guide
+
+A full-screen, Excel-like worksheet that runs entirely in the browser. No build step, no libraries,
+no server. Everything is plain HTML, CSS and JavaScript.
+
+## Files (upload all of them to the SAME folder as index.html)
+
+| File | What is inside |
+| --- | --- |
+| `simulator.html` | Page markup only: top bar, menu bar, ribbon, formula bar, grid container, tabs |
+| `simulator.css` | All styles. Colours are CSS variables, with a dark theme; `@media` blocks adapt to phone and tablet |
+| `simulator-engine.js` | Formula parser, evaluator, worksheet functions, Excel-style reference adjustment. No DOM access |
+| `simulator-sheet.js` | Workbook state, grid rendering, selection, editing, insert/delete rows and columns, clipboard, undo/redo, dialogs, tabs, mouse/touch/keyboard handling |
+| `simulator-lab.js` | Formula suggestions, click-to-insert references, fill handle, ƒx list, status-bar statistics, column resize, sample datasets |
+| `simulator-menus.js` | Menu bar, conditional formatting, filters, data validation, dropdowns, checkboxes, sorting, data cleanup, CSV |
+| `simulator-extras.js` | Merge, borders, Format as Table, Text to Columns wizard, Paste Special, fill down/right, hide, more functions |
+| `simulator-objects.js` | Font size, row height, case, Flash Fill, named ranges, charts, pivot tables, images, shapes, pen |
+| `simulator-main.js` | Start-up code (runs last) |
+
+The scripts are classic scripts that share one global scope and must load in the order written in
+`simulator.html`. If you add a file, put its `<script>` tag before `simulator-main.js`.
+
+## Data model
+
+```
+workbook = { sheets: [sheet, ...], names: { SALARY: { sh: "Sheet1", ref: "E2:E9" } } }
+sheet    = { name, d, f, w, rh, mg, cf, flt, fon, frz, hr, hc, ob, pv }
+```
+
+* `d`: cell contents as the user typed them, keyed by address: `{ "A1": "Name", "E11": "=SUM(E2:E9)" }`
+* `f`: formatting per cell: `{ b, i, u, s, w, fs, bg, c, al, n, dp, bd, cb, dv }`
+* `mg` merges, `cf` conditional-format rules, `flt`/`fon` filter, `frz` freeze, `hr`/`hc` hidden rows/columns,
+  `w`/`rh` custom column widths and row heights, `ob` floating objects (charts, images, shapes), `pv` pivot definition.
+
+The workbook is saved to `localStorage` under the key in `STORAGE_KEY`.
+Undo and redo keep JSON snapshots of the whole workbook (`takeSnapshot`, `pushUndo`).
+
+## How reference adjustment works (the Excel part)
+
+`applyStructureChange(axis, at, n)` runs on every row/column insert or delete. It rewrites every formula
+in every sheet with `adjustFormula`, using the same rules as Excel: a reference to a deleted cell becomes
+`#REF!`, a range shrinks, `$` is respected, and references on other sheets are only touched when they
+point at the edited sheet. Merges and named ranges are adjusted at the same time.
+
+## Common changes
+
+**Add a worksheet function:** add it to `FUNCTIONS` in `simulator-engine.js` (or `Object.assign(FUNCTIONS, ...)`
+in `simulator-extras.js`), add its syntax text to `FUNCTION_SYNTAX`, and its name to `FUNCTION_CATEGORIES`.
+
+**Add a menu item:** add `["Label", "actionName"]` to the right list in `MENU_BAR` (`simulator-menus.js`) and
+define `actions.actionName = () => { ... }`. Use `pushUndo()` before changing data, then `renderGrid()` and
+`saveWorkbook()`.
+
+**Add a keyboard shortcut:** add a branch in the main `keydown` handler (end of `simulator-sheet.js`) and
+list it in `SHORTCUTS` so it appears in the searchable help (F1).
+
+## Known limits
+
+* The grid is A1:Z100 (`NUM_COLS`, `NUM_ROWS`). Every cell is a real DOM element, so going to thousands of rows
+  needs virtual scrolling (render only the visible rows).
+* Charts, images and shapes do not move when rows or columns are inserted above them.
+* Pivot tables are snapshots: use Data, Refresh pivot after the source data changes.
+* The workbook lives in browser storage (about 5 MB). Many large images can exceed it.
