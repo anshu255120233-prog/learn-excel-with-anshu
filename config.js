@@ -4,7 +4,7 @@
 window.SITE_CONFIG = {
   provider: "formspree",            // "formspree" or "emailjs"
   formspree: {
-    endpoint: ""                    // e.g. "https://formspree.io/f/abcd1234"
+    endpoint: "https://formspree.io/f/mvkaodbq"                    // e.g. "https://formspree.io/f/abcd1234"
   },
   emailjs: {
     serviceId: "",                  // e.g. "service_xxxxxxx"
