@@ -61,3 +61,15 @@ list it in `SHORTCUTS` so it appears in the searchable help (F1).
 * Charts, images and shapes do not move when rows or columns are inserted above them.
 * Pivot tables are snapshots: use Data, Refresh pivot after the source data changes.
 * The workbook lives in browser storage (about 5 MB). Many large images can exceed it.
+
+## Touch screens (Android)
+
+* Drag on a **row number** or **column letter** to select several rows or columns. Those strips do not scroll,
+  so the drag is used for selecting (`touch-action: none` in `simulator.css`).
+* The **☑ Select mode** button (next to the name box) makes dragging over cells select a range instead of scrolling.
+  Dragging near an edge scrolls the sheet automatically (`autoScrollTick` in `simulator-sheet.js`).
+* **Long-press** a cell, row number or column letter for the context menu. The bottom bar has undo, redo,
+  cut, copy, paste, insert and delete.
+* Phones in landscape get a compact layout: the ribbon is hidden and the bottom bar is used instead.
+
+Layout of the learning site itself (header, cards) is in `style.css`, in the "Responsive layout" block at the end.

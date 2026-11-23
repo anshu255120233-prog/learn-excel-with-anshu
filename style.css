@@ -49,3 +49,31 @@ a.chip{text-decoration:none;min-height:36px;padding:6px 12px;display:inline-flex
 .pgpill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--g2);color:var(--g);text-decoration:none;font-size:13px;min-height:36px}
 .pgpill .pb{width:54px;height:6px;background:var(--bd);border-radius:9px;overflow:hidden}.pgpill .pb i{display:block;height:100%;background:var(--g);transition:width .4s}
 button.lnk{border:0;background:none;color:var(--g);text-decoration:underline;min-height:32px;padding:0 4px;cursor:pointer}
+
+/* ===== Responsive layout: phones, small tablets, landscape ===== */
+:root{--on-g:#fff}:root[data-theme=dark]{--on-g:#06140c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--on-g:#06140c}:root:not([data-theme=light]) button.p{color:#06140c}}
+header nav a.simlink{margin-left:auto;background:var(--g2);color:var(--g);font-weight:600}
+header nav a.simlink:hover{background:var(--g);color:var(--on-g)}
+.simlink .sl-short{display:none}
+@media(max-width:1320px){
+ header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 10px}
+ header::after{content:"";order:4;flex:0 0 100%;height:0}
+ header .logo{order:1;flex:1 1 0;min-width:0}header .logo span{min-width:0}
+ header .logo b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header .logo small{display:none}header .logo svg{width:34px;height:34px;flex:none}
+ header button[data-a=lang]{order:2}header button[data-a=theme]{order:3}
+ header button{min-height:40px;padding:4px 12px;flex:none}
+ header nav{order:5;flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;gap:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ header nav::-webkit-scrollbar{display:none}
+ header nav a{flex:0 0 auto;white-space:nowrap;padding:6px 12px;min-height:38px;display:inline-flex;align-items:center}
+ header .pgpill{order:6;flex:none;min-height:34px;padding:4px 10px}header .pgpill .pb{width:30px}
+}
+@media(max-width:760px){
+ header nav a.simlink{order:-1;margin:0 6px 0 0;background:var(--g);color:var(--on-g)}
+ .simlink .sl-long{display:none}.simlink .sl-short{display:inline}
+ main{padding:12px 12px 32px}.card{padding:14px;border-radius:14px}
+ button,select{min-height:44px}input,textarea,select{font-size:16px}
+ footer{padding:16px 12px}
+}
+@media(max-height:520px) and (orientation:landscape){header{position:static}}

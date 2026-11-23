@@ -835,3 +835,21 @@ label.rb input {
   width: 100%;
   cursor: row-resize;
 }
+
+/* ===== Touch: select mode, header drag-select, landscape phones ===== */
+#selbtn{display:none;align-items:center;justify-content:center;min-width:44px;min-height:40px;padding:0 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);font-size:18px;line-height:1}
+#selbtn.on{background:var(--g);color:#fff;border-color:var(--g)}
+@media(pointer:coarse),(max-width:760px){#selbtn{display:inline-flex}}
+@media(pointer:coarse){#g th.rh,#g th.ch,#g th.cn{touch-action:none}#wrap.selmode,#wrap.selmode *{touch-action:none}}
+#wrap.selmode{outline:2px solid var(--g);outline-offset:-2px}
+@media(max-height:480px){
+ #top{min-height:30px;padding:2px 8px}#top button,#top a{min-height:26px;padding:2px 10px}
+ #mb button{min-height:26px;padding:2px 10px}
+ #fbar{padding:1px 6px}#nb,#fb,#selbtn{min-height:30px;padding-top:2px;padding-bottom:2px}
+ #st{display:none}#tabs{padding:0 6px}#tabs button{min-height:28px;padding:2px 12px}
+ #mbar button{min-height:34px;font-size:16px}#mbar{padding:0;display:flex}
+ #rib{display:none}
+}
+/* The toast must never block dragging a selection underneath it. */
+#toast{pointer-events:none}
+#toast button{pointer-events:auto}

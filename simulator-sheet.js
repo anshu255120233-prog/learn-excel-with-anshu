@@ -852,6 +852,7 @@ const actions = {
     const b = qs("#mbar").getBoundingClientRect();
     openMenu(
       [
+        ["Select mode (drag to select)", "selmode"],
         ["Insert function ƒx", "fx"],
         ["Employee data", "ds-emp"],
         ["HR data (20 rows)", "ds-hr"],
@@ -884,7 +885,8 @@ for (const a of ["left", "center", "right"])
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-a]");
   const was = qs("#cm");
-  if (was && !was.contains(e.target) && !(b && was.contains(b))) closeMenu();
+  // The tap that ends a long-press must not close the menu it just opened.
+  if (was && !was.contains(e.target) && !(b && was.contains(b)) && Date.now() - menuOpenedAt > 500) closeMenu();
   if (b) {
     const a = b.dataset.a;
     if (was && was.contains(b)) closeMenu();
@@ -1033,6 +1035,15 @@ gridScroller.addEventListener("pointerdown", (e) => {
         openContextMenuAt(pd.x, pd.y);
       }
     }, 480);
+    if (el.tagName === "TH" || selectMode) {
+      // Touch on a row number / column letter (or any cell in Select mode): select now and keep extending while dragging.
+      selectFromPointer(el, false);
+      dragState = {
+        kind: el.tagName === "TD" ? "c" : el.classList.contains("rh") ? "r" : el.dataset.c !== undefined ? "k" : null,
+      };
+      lastPointer = { x: e.clientX, y: e.clientY };
+      startAutoScroll();
+    }
     return;
   }
   if (e.button !== 0) return;
@@ -1044,17 +1055,23 @@ gridScroller.addEventListener("pointerdown", (e) => {
   dragState = {
     kind:
       el.tagName === "TD" ? "c" : el.classList.contains("rh") ? "r" : el.dataset.c !== undefined ? "k" : null,
-  };
+  };  lastPointer = { x: e.clientX, y: e.clientY };
+  startAutoScroll();
 });
-gridScroller.addEventListener("pointermove", (e) => {
+addEventListener("pointermove", (e) => {
   if (pd && (Math.abs(e.clientX - pd.x) > 8 || Math.abs(e.clientY - pd.y) > 8)) {
     pd.moved = true;
     clearTimeout(longPressTimer);
   }
   if (!dragState || !dragState.kind) return;
-  const el = document.elementFromPoint(e.clientX, e.clientY),
+  lastPointer = { x: e.clientX, y: e.clientY };
+  dragSelectTo(e.clientX, e.clientY);
+});
+/* Extend the selection to whatever cell / header is under the finger or mouse. */
+function dragSelectTo(x, y) {
+  const el = document.elementFromPoint(x, y),
     t = el && el.closest && el.closest("td[data-r],th[data-r],th[data-c]");
-  if (!t) return;
+  if (!t || !dragState) return;
   const r = +t.dataset.r,
     c = +t.dataset.c;
   if (dragState.kind === "p") {
@@ -1062,11 +1079,45 @@ gridScroller.addEventListener("pointermove", (e) => {
     return;
   }
   if (dragState.kind === "c" && t.tagName === "TD") extendSelection(r, c);
-  else if (dragState.kind === "r" && t.classList.contains("rh"))
-    selectRange(selection.ar, 0, r, NUM_COLS - 1, "row");
+  else if (dragState.kind === "r" && t.classList.contains("rh")) selectRange(selection.ar, 0, r, NUM_COLS - 1, "row");
   else if (dragState.kind === "k" && t.dataset.c !== undefined && t.tagName === "TH")
     selectRange(1, selection.ac, NUM_ROWS, c, "col");
-});
+}
+/* Select mode (touch): dragging selects cells instead of scrolling the sheet. */
+let selectMode = false,
+  lastPointer = null,
+  autoScrollFrame = 0;
+actions.selmode = () => {
+  selectMode = !selectMode;
+  gridScroller.classList.toggle("selmode", selectMode);
+  qs("#selbtn").classList.toggle("on", selectMode);
+  showToast(
+    selectMode
+      ? "Select mode ON: drag over cells, row numbers or column letters. Tap ☑ again to scroll."
+      : "Select mode off: dragging scrolls the sheet.",
+  );
+};
+/* While dragging a selection near an edge, scroll the sheet so the range can grow beyond the screen. */
+function startAutoScroll() {
+  if (!autoScrollFrame) autoScrollFrame = requestAnimationFrame(autoScrollTick);
+}
+function autoScrollTick() {
+  autoScrollFrame = 0;
+  if (!dragState || !dragState.kind || !lastPointer) return;
+  const box = gridScroller.getBoundingClientRect(),
+    edge = 44,
+    head = 56;
+  let dx = 0,
+    dy = 0;
+  if (dragState.kind !== "k") dy = lastPointer.y > box.bottom - edge ? 14 : lastPointer.y < box.top + head ? -14 : 0;
+  if (dragState.kind !== "r") dx = lastPointer.x > box.right - edge ? 14 : lastPointer.x < box.left + head + 10 ? -14 : 0;
+  if (dx || dy) {
+    gridScroller.scrollLeft += dx;
+    gridScroller.scrollTop += dy;
+    dragSelectTo(lastPointer.x, lastPointer.y);
+  }
+  autoScrollFrame = requestAnimationFrame(autoScrollTick);
+}
 addEventListener("pointerup", (e) => {
   dragState = null;
   clearTimeout(longPressTimer);

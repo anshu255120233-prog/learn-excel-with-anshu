@@ -1336,8 +1336,10 @@ function menuHtml(items, d) {
     })
     .join("");
 }
+let menuOpenedAt = 0;
 function openMenu(items, x, y, name) {
   closeMenu();
+  menuOpenedAt = Date.now();
   const m = document.createElement("div");
   m.id = "cm";
   if (name) m.dataset.m = name;
