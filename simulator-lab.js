@@ -403,9 +403,11 @@ const columnWidth = (c) =>
     : Math.round(
         ((activeSheet().w || {})[c] || (matchMedia("(max-width:760px)").matches ? 88 : 96)) * zoomLevel,
       );
+const rowNumberWidth = () => Math.round(46 * zoomLevel);
 function columnGroupHtml() {
-  let t = 46,
-    h = '<colgroup><col style="width:46px">';
+  const rn = rowNumberWidth();
+  let t = rn,
+    h = `<colgroup><col style="width:${rn}px">`;
   for (let c = 0; c < NUM_COLS; c++) {
     const w = columnWidth(c);
     t += w;
@@ -417,7 +419,10 @@ function columnGroupHtml() {
 function applyColumnWidths() {
   const cs = gridTable.querySelectorAll("col");
   if (cs.length < NUM_COLS + 1) return;
-  let t = 46;
+  const rn = rowNumberWidth();
+  cs[0].style.width = rn + "px";
+  document.documentElement.style.setProperty("--rnw", rn + "px");
+  let t = rn;
   for (let c = 0; c < NUM_COLS; c++) {
     const w = columnWidth(c);
     cs[c + 1].style.width = w + "px";

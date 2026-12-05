@@ -561,14 +561,14 @@ Object.assign(actions, {
   hider: () => {
     pushUndo();
     const h = (activeSheet().hr = activeSheet().hr || {});
-    for (let r = selection.r1; r <= selection.r2; r++) h[r] = 1;
+    for (const [a, b] of rowSpans()) for (let r = a; r <= b; r++) h[r] = 1;
     renderGrid();
     saveWorkbook();
   },
   hidec: () => {
     pushUndo();
     const h = (activeSheet().hc = activeSheet().hc || {});
-    for (let c = selection.c1; c <= selection.c2; c++) h[c] = 1;
+    for (const [a, b] of colSpans()) for (let c = a; c <= b; c++) h[c] = 1;
     applyColumnWidths();
     renderGrid();
     saveWorkbook();

@@ -7,9 +7,12 @@
  */
 
 /* virtual keyboard: size the app to the visible viewport and keep the active cell in view */
+/* Size the app to the visible area. The on-screen keyboard shrinks the visual viewport at scale 1;
+   when the page is pinch-zoomed (or shown in "desktop site" mode) keep the full layout height instead. */
 function fitToVisualViewport() {
-  const v = window.visualViewport;
-  document.documentElement.style.setProperty("--vh", (v ? v.height : innerHeight) + "px");
+  const v = window.visualViewport,
+    h = v && Math.abs(v.scale - 1) < 0.02 ? v.height : innerHeight;
+  document.documentElement.style.setProperty("--vh", h + "px");
   if (isEditing || document.activeElement === formulaInput)
     setTimeout(() => scrollCellIntoView(selection.ar, selection.ac), 50);
 }
@@ -22,7 +25,6 @@ if (window.visualViewport) {
 addEventListener("resize", fitToVisualViewport);
 addEventListener("orientationchange", () => setTimeout(fitToVisualViewport, 250));
 fitToVisualViewport();
-document.addEventListener("gesturestart", (e) => e.preventDefault());
 addEventListener("pagehide", () => saveWorkbook(1));
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) saveWorkbook(1);

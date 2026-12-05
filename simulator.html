@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
     />
     <title>Practical Simulator · Learn Excel with Anshu</title>
     <link rel="stylesheet" href="simulator.css" />
@@ -50,21 +50,7 @@
         <div class="grp">
           <button class="rb" data-a="fsup" title="Increase font size">A▲</button
           ><button class="rb" data-a="fsdn" title="Decrease font size">A▼</button
-          ><select class="rb" id="fsz" aria-label="Font size">
-            <option value="">Size</option>
-            <option>8</option>
-            <option>9</option>
-            <option>10</option>
-            <option>11</option>
-            <option>12</option>
-            <option>14</option>
-            <option>16</option>
-            <option>18</option>
-            <option>20</option>
-            <option>24</option>
-            <option>28</option>
-            <option>36</option></select
-          ><button class="rb" data-a="up" title="UPPERCASE">AA</button
+          ><input class="rb" id="fsz" list="fszl" inputmode="numeric" maxlength="3" placeholder="Size" aria-label="Font size (1-400)" title="Font size (type any size from 1 to 400)" /><datalist id="fszl"><option value="8"></option><option value="9"></option><option value="10"></option><option value="11"></option><option value="12"></option><option value="14"></option><option value="16"></option><option value="18"></option><option value="20"></option><option value="22"></option><option value="24"></option><option value="26"></option><option value="28"></option><option value="36"></option><option value="48"></option><option value="72"></option><option value="96"></option><option value="120"></option><option value="160"></option><option value="200"></option><option value="300"></option><option value="400"></option></datalist><button class="rb" data-a="up" title="UPPERCASE">AA</button
           ><button class="rb" data-a="lo" title="lowercase">aa</button
           ><button class="rb" data-a="pr" title="Proper Case">Aa</button><button class="rb" data-a="wrap">↵ Wrap</button
           ><button class="rb" data-a="rhd">⇳ Row height</button><button class="rb" data-a="arh">AutoFit row</button
@@ -115,7 +101,7 @@
       <table id="g"></table>
       <input id="ed" hidden autocomplete="off" autocapitalize="off" spellcheck="false" />
     </div>
-    <div id="st" role="status">Ready</div>
+    <div id="sbar"><div id="st" role="status">Ready</div><div id="zm"><button data-a="zoomout" aria-label="Zoom out">−</button><button data-a="zoomreset" id="zmv" aria-label="Reset zoom to 100%">100%</button><button data-a="zoomin" aria-label="Zoom in">+</button></div></div>
     <div id="tabs"></div>
     <div id="mbar">
       <button data-a="undo" aria-label="Undo">↶</button><button data-a="redo" aria-label="Redo">↷</button

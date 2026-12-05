@@ -38,24 +38,49 @@ function changeCaseOfSelection(fn) {
   saveWorkbook();
   showToast(n + " cell(s) changed");
 }
+const defaultFontSize = () => (matchMedia("(pointer:coarse)").matches ? 15 : 13);
+/* A▲ / A▼ move to the next bigger / smaller size in FONT_SIZES. */
+function stepFontSize(dir) {
+  applyFormat((o) => {
+    const now = o.fs || defaultFontSize(),
+      next = dir > 0 ? FONT_SIZES.find((x) => x > now) : [...FONT_SIZES].reverse().find((x) => x < now);
+    o.fs = next || now;
+  });
+}
+/* Show the size of the active cell in the size box. */
+function syncFontSizeBox() {
+  const box = qs("#fsz");
+  if (!box || document.activeElement === box) return;
+  const f = activeSheet().f[cellAddress(selection.ar, selection.ac)];
+  box.value = (f && f.fs) || defaultFontSize();
+}
 qs("#fsz").onchange = (e) => {
-  const v = +e.target.value;
-  if (v)
+  const v = Math.round(+e.target.value);
+  if (v >= 1 && v <= 400)
     applyFormat((o) => {
       o.fs = v;
     });
-  e.target.value = "";
+  else showToast("Font size must be between 1 and 400");
+  syncFontSizeBox();
   gridScroller.focus();
 };
+qs("#fsz").onfocus = (e) => e.target.select();
 Object.assign(actions, {
-  fsup: () =>
-    applyFormat((o) => {
-      o.fs = Math.min(48, (o.fs || 13) + 1);
-    }),
-  fsdn: () =>
-    applyFormat((o) => {
-      o.fs = Math.max(6, (o.fs || 13) - 1);
-    }),
+  fsup: () => stepFontSize(1),
+  fsdn: () => stepFontSize(-1),
+  "fs-custom": () =>
+    openDialog(
+      "Custom font size",
+      `<input id="fscv" type="number" min="1" max="400" inputmode="numeric" value="${(activeSheet().f[cellAddress(selection.ar, selection.ac)] || {}).fs || defaultFontSize()}"><p style="color:var(--mut)">Any size from 1 to 400.</p>`,
+      () => {
+        const v = Math.round(+qs("#fscv").value);
+        if (!(v >= 1 && v <= 400)) return dialogError("Use a size from 1 to 400.");
+        applyFormat((o) => {
+          o.fs = v;
+        });
+      },
+      "Apply",
+    ),
   up: () => changeCaseOfSelection((v) => v.toUpperCase()),
   lo: () => changeCaseOfSelection((v) => v.toLowerCase()),
   pr: () => changeCaseOfSelection(properCase),

@@ -62,14 +62,32 @@ list it in `SHORTCUTS` so it appears in the searchable help (F1).
 * Pivot tables are snapshots: use Data, Refresh pivot after the source data changes.
 * The workbook lives in browser storage (about 5 MB). Many large images can exceed it.
 
+## Selecting several rows, columns and cells
+
+| How | What happens |
+| --- | --- |
+| Click or drag on row numbers / column letters | One row or column, or a block of them |
+| `Shift` + click | Extend the current selection |
+| `Ctrl` / `Cmd` + click (or drag) | **Add** another row, column, cell or block (rows 2, 4 and 7-9 at the same time). Click a picked one again to remove it |
+| `Shift+Space` / `Ctrl+Space`, then `Shift+Arrow` | Whole rows / columns, extended with the keyboard |
+| Phone: **☑ Select mode**, then tap row numbers / column letters | Each tap **adds** that row or column; tap again to remove; drag to add a block |
+
+Delete rows/columns, Clear, Bold/format and Hide work on every picked range at once, and the formulas are
+adjusted exactly like Excel does (`selectedRanges`, `rowSpans`, `deleteRowsOrColumns` in `simulator-sheet.js`).
+
 ## Touch screens (Android)
 
+* The whole ribbon (every group: Merge, Borders, Table, Chart, Pivot, ...) is **one swipeable strip** on phones
+  (`@media` block "Phones" at the end of `simulator.css`). It also applies to phones using "Desktop site" mode.
 * Drag on a **row number** or **column letter** to select several rows or columns. Those strips do not scroll,
-  so the drag is used for selecting (`touch-action: none` in `simulator.css`).
+  so the drag is used for selecting (`touch-action: none`).
 * The **☑ Select mode** button (next to the name box) makes dragging over cells select a range instead of scrolling.
-  Dragging near an edge scrolls the sheet automatically (`autoScrollTick` in `simulator-sheet.js`).
+  Dragging near an edge scrolls the sheet automatically (`autoScrollTick`).
 * **Long-press** a cell, row number or column letter for the context menu. The bottom bar has undo, redo,
   cut, copy, paste, insert and delete.
-* Phones in landscape get a compact layout: the ribbon is hidden and the bottom bar is used instead.
+* **Zoom:** pinch to zoom the page, or use the **− 100% +** buttons in the status bar (25% to 400%, sheet only).
+  `Ctrl` + mouse wheel (or a trackpad pinch) zooms the sheet on a laptop.
+* **Font size:** type any size from 1 to 400 in the size box, or step with A▲ / A▼ (`FONT_SIZES` in `simulator-menus.js`).
+* Phones in landscape get a compact layout: the bottom bar is hidden and the ribbon strip is used instead.
 
 Layout of the learning site itself (header, cards) is in `style.css`, in the "Responsive layout" block at the end.

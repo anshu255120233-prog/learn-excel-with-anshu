@@ -7,6 +7,9 @@
  * these are plain scripts that share one global scope.
  */
 
+/* Font sizes offered by the menus and stepped through by the A▲ / A▼ buttons (the size box accepts any value from 1 to 400). */
+const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72, 96, 120, 160, 200, 300, 400];
+const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4];
 let zoomLevel = 1,
   autocompleteOn = true;
 const escapeHtml = (x) => String(x).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"),
@@ -384,7 +387,7 @@ function renderGrid() {
         ? (f.bg ? "background:" + f.bg + ";" : "") +
           (f.c ? "color:" + f.c + ";" : "") +
           (f.al ? "text-align:" + f.al + ";" : "") +
-          (f.fs ? "font-size:" + f.fs + "px;" : "")
+          (f.fs ? "font-size:" + f.fs * zoomLevel + "px;" : "")
         : "";
       cf.forEach((q, i) => (x += conditionalStyle(q, r, c, st[i])));
       x += borderStyle(f) + (rhR ? `height:${rhR}px;` : "");
@@ -866,15 +869,43 @@ const DATASET_ORDERS = [
 actions["ds-cust"] = () => loadDataset(DATASET_MESSY_CUSTOMERS);
 actions["ds-ord"] = () => loadDataset(DATASET_ORDERS);
 /* actions */
-function setZoom(z) {
+function setZoom(z, quiet) {
+  z = Math.max(0.25, Math.min(4, Math.round(z * 100) / 100));
+  if (isEditing) commitEdit(0, 0);
+  const k = z / zoomLevel;
   zoomLevel = z;
   const r = document.documentElement.style,
     co = matchMedia("(pointer:coarse)").matches;
   r.setProperty("--rh", Math.round((co ? 32 : 22) * z) + "px");
   r.setProperty("--fs", Math.round((co ? 15 : 13) * z) + "px");
+  r.setProperty("--z", z);
   applyColumnWidths();
-  showToast("Zoom " + Math.round(z * 100) + "%");
+  renderGrid();
+  gridScroller.scrollLeft *= k; // keep looking at the same part of the sheet
+  gridScroller.scrollTop *= k;
+  qs("#zmv").textContent = Math.round(z * 100) + "%";
+  if (!quiet) showToast("Zoom " + Math.round(z * 100) + "%");
 }
+actions.zoomin = () => setZoom(ZOOM_STEPS.find((x) => x > zoomLevel + 0.001) || 4);
+actions.zoomout = () => setZoom([...ZOOM_STEPS].reverse().find((x) => x < zoomLevel - 0.001) || 0.25);
+actions.zoomreset = () => setZoom(1);
+/* Ctrl + mouse wheel (and a trackpad pinch) zoom the sheet instead of the whole page. */
+let zoomWheelTarget = 0,
+  zoomWheelFrame = 0;
+gridScroller.addEventListener(
+  "wheel",
+  (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    zoomWheelTarget = (zoomWheelFrame ? zoomWheelTarget : zoomLevel) * (e.deltaY < 0 ? 1.1 : 1 / 1.1);
+    if (!zoomWheelFrame)
+      zoomWheelFrame = requestAnimationFrame(() => {
+        zoomWheelFrame = 0;
+        setZoom(zoomWheelTarget, true);
+      });
+  },
+  { passive: false },
+);
 const FUNCTION_CATEGORIES = {
   Math: ["SUM", "AVERAGE", "MIN", "MAX", "COUNT", "COUNTA", "ROUND", "ABS"],
   Logical: ["IF", "IFERROR", "AND", "OR", "NOT"],
@@ -1102,8 +1133,8 @@ Object.assign(actions, {
   },
   "cf-man": openConditionalManager,
 });
-[50, 75, 100, 125, 150].forEach((z) => (actions["z" + z] = () => setZoom(z / 100)));
-[8, 9, 10, 11, 12, 14, 18, 24].forEach(
+[25, 50, 75, 100, 125, 150, 200, 300, 400].forEach((z) => (actions["z" + z] = () => setZoom(z / 100)));
+FONT_SIZES.forEach(
   (n) =>
     (actions["fs-" + n] = () =>
       applyFormat((o) => {
@@ -1156,7 +1187,7 @@ const MENU_BAR = {
         ["1 row + 1 column", "fz3"],
       ],
     ],
-    ["Zoom", [50, 75, 100, 125, 150].map((z) => [z + "%", "z" + z])],
+    ["Zoom", [25, 50, 75, 100, 125, 150, 200, 300, 400].map((z) => [z + "%", "z" + z])],
   ],
   Insert: [
     [
@@ -1221,7 +1252,7 @@ const MENU_BAR = {
         ["Right", "al-right"],
       ],
     ],
-    ["Font size", [8, 9, 10, 11, 12, 14, 18, 24].map((n) => ["" + n, "fs-" + n])],
+    ["Font size", [...FONT_SIZES.map((n) => ["" + n, "fs-" + n]), ["Custom size…", "fs-custom"]]],
     dis("Merge cells"),
     MENU_SEPARATOR,
     [

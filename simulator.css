@@ -206,8 +206,8 @@ label.rb input {
   position: relative;
   background: var(--card);
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pan-y;
-  scroll-padding: var(--rh) 46px;
+  touch-action: pan-x pan-y pinch-zoom;
+  scroll-padding: var(--rh) var(--rnw, 46px);
   outline: 0;
   user-select: none;
   -webkit-user-select: none;
@@ -482,9 +482,6 @@ label.rb input {
   :root {
     --cw: 88px;
   }
-  #rib {
-    display: none;
-  }
   #mbar {
     display: flex;
   }
@@ -696,7 +693,7 @@ label.rb input {
 }
 #g.fc td:nth-child(2) {
   position: sticky;
-  left: 46px;
+  left: var(--rnw, 46px);
   z-index: 3;
   background: var(--card);
 }
@@ -847,9 +844,28 @@ label.rb input {
  #mb button{min-height:26px;padding:2px 10px}
  #fbar{padding:1px 6px}#nb,#fb,#selbtn{min-height:30px;padding-top:2px;padding-bottom:2px}
  #st{display:none}#tabs{padding:0 6px}#tabs button{min-height:28px;padding:2px 12px}
- #mbar button{min-height:34px;font-size:16px}#mbar{padding:0;display:flex}
- #rib{display:none}
+ #mbar{display:none}
 }
 /* The toast must never block dragging a selection underneath it. */
 #toast{pointer-events:none}
 #toast button{pointer-events:auto}
+
+/* ===== Phones: the whole ribbon (every group, including Merge) becomes ONE swipeable strip ===== */
+@media (max-width:760px),(max-height:480px),(max-device-width:600px){
+ #rib{display:flex;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ #rib::-webkit-scrollbar{display:none}
+ #rtabs{display:none}
+ .rp,.rp.on{display:flex!important;flex:none;overflow:visible;padding:3px 4px;gap:2px}
+ .grp{flex-wrap:nowrap;max-width:none;padding:0 6px}
+ .grp small{display:none}
+ .rb{min-height:40px;font-size:13px}
+ .rb.big{flex-direction:row;min-height:40px}
+}
+#fsz{width:64px;text-align:center;border:1px solid var(--bd);border-radius:5px;background:var(--card);padding:2px 4px}
+/* ===== Zoom controls and header text that follows the zoom ===== */
+#sbar{display:flex;align-items:center;background:var(--card);border-top:1px solid var(--bd)}
+#sbar #st{flex:1;min-width:0;border-top:0}
+#zm{display:flex;align-items:center;gap:2px;padding:0 6px}
+#zm button{min-width:32px;min-height:24px;padding:0 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card)}
+@media(pointer:coarse){#zm button{min-height:36px;min-width:40px}#g th.rh{font-size:calc(13px*var(--z,1))}}
+#g th{font-size:calc(12px*var(--z,1))}

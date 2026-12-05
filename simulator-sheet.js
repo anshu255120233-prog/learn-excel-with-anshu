@@ -143,28 +143,83 @@ function buildGrid() {
   }
 }
 function paintSelection() {
-  const s = selection;
+  const s = selection,
+    ranges = selectedRanges(),
+    inside = (r, c) => ranges.some((q) => r >= q.r1 && r <= q.r2 && c >= q.c1 && c <= q.c2);
   for (let r = 1; r <= NUM_ROWS; r++)
     for (let c = 0; c < NUM_COLS; c++) {
-      const td = cellElements[r][c],
-        i = r >= s.r1 && r <= s.r2 && c >= s.c1 && c <= s.c2;
-      td.classList.toggle("sel", i && !(r === s.ar && c === s.ac));
+      const td = cellElements[r][c];
+      td.classList.toggle("sel", inside(r, c) && !(r === s.ar && c === s.ac));
       td.classList.toggle("act", r === s.ar && c === s.ac);
     }
   qsa("#g th.hl").forEach((x) => x.classList.remove("hl"));
-  for (let c = s.c1; c <= s.c2; c++) gridTable.rows[0].cells[c + 1].classList.add("hl");
-  for (let r = s.r1; r <= s.r2; r++) gridTable.rows[r].cells[0].classList.add("hl");
+  for (const q of ranges) {
+    for (let c = q.c1; c <= q.c2; c++) gridTable.rows[0].cells[c + 1].classList.add("hl");
+    for (let r = q.r1; r <= q.r2; r++) gridTable.rows[r].cells[0].classList.add("hl");
+  }
   nameBox.value =
-    s.r1 === s.r2 && s.c1 === s.c2
-      ? cellAddress(s.ar, s.ac)
-      : cellAddress(s.r1, s.c1) + ":" + cellAddress(s.r2, s.c2);
+    ranges.length > 1
+      ? ranges.map(rangeToText).join(",")
+      : s.r1 === s.r2 && s.c1 === s.c2
+        ? cellAddress(s.ar, s.ac)
+        : cellAddress(s.r1, s.c1) + ":" + cellAddress(s.r2, s.c2);
   syncFormulaBar();
   placeFillHandle();
+  if (typeof syncFontSizeBox === "function") syncFontSizeBox();
 }
 function syncFormulaBar() {
   if (document.activeElement !== formulaInput) formulaInput.value = rawValue(selection.ar, selection.ac);
 }
+/* ----- Selecting several ranges: Ctrl/Cmd+click on a desktop, or taps in Select mode on a phone ----- */
+let extraRanges = []; // ranges picked earlier; `selection` is always the one picked last
+const selectedRanges = () => [...extraRanges, selectionRect()];
+/* Merge overlapping or touching [from, to] spans, so rows 2-3 plus row 4 become 2-4. */
+function mergeSpans(spans) {
+  const sorted = spans.map((x) => [...x]).sort((a, b) => a[0] - b[0]),
+    out = [];
+  for (const x of sorted) {
+    const last = out[out.length - 1];
+    if (last && x[0] <= last[1] + 1) last[1] = Math.max(last[1], x[1]);
+    else out.push(x);
+  }
+  return out;
+}
+const rowSpans = () => mergeSpans(selectedRanges().map((q) => [q.r1, q.r2]));
+const colSpans = () => mergeSpans(selectedRanges().map((q) => [q.c1, q.c2]));
+const countSpans = (spans) => spans.reduce((n, x) => n + x[1] - x[0] + 1, 0);
+const kindOfRange = (q) =>
+  q.c1 === 0 && q.c2 === NUM_COLS - 1 ? "row" : q.r1 === 1 && q.r2 === NUM_ROWS ? "col" : "cell";
+/* `dropCells`: on a phone, starting to pick rows / columns replaces a plain cell selection instead of keeping it. */
+function addToSelection(el, dropCells = false) {
+  if (el.dataset.all !== undefined) return;
+  const r = +el.dataset.r,
+    c = el.dataset.c !== undefined ? +el.dataset.c : null;
+  let q;
+  if (el.tagName === "TD") q = { r1: r, r2: r, c1: c, c2: c };
+  else if (el.classList.contains("rh")) q = { r1: r, r2: r, c1: 0, c2: NUM_COLS - 1 };
+  else q = { r1: 1, r2: NUM_ROWS, c1: c, c2: c };
+  let all = selectedRanges();
+  if (dropCells && el.tagName === "TH") {
+    const kept = all.filter((a) => kindOfRange(a) !== "cell");
+    if (kept.length) all = kept;
+    else if (all.length === 1) all = [];
+  }
+  const same = (a) => a.r1 === q.r1 && a.r2 === q.r2 && a.c1 === q.c1 && a.c2 === q.c2;
+  if (all.some(same)) {
+    if (all.length === 1) return paintSelection();
+    // Picking the same row / column / cell again takes it out of the selection.
+    const rest = all.filter((a) => !same(a)),
+      main = rest[rest.length - 1];
+    selection = { ar: main.r1, ac: main.c1, ...main, k: kindOfRange(main) };
+    extraRanges = rest.slice(0, -1);
+  } else {
+    extraRanges = all;
+    selection = { ar: q.r1, ac: q.c1, ...q, k: kindOfRange(q) };
+  }
+  paintSelection();
+}
 function selectRange(ar, ac, r2 = ar, c2 = ac, k = "cell") {
+  extraRanges = [];
   selection = {
     ar,
     ac,
@@ -192,10 +247,11 @@ function moveSelection(r, c, ext) {
   r = Math.max(1, Math.min(NUM_ROWS, r));
   c = Math.max(0, Math.min(NUM_COLS - 1, c));
   if (ext) {
+    // Shift+Arrow keeps a whole-row / whole-column selection a whole-row / whole-column selection.
     const s = selection;
-    const tr = s.ar === s.r1 ? s.r2 : s.r1,
-      tc = s.ac === s.c1 ? s.c2 : s.c1;
-    selectRange(s.ar, s.ac, r, c);
+    if (s.k === "row") selectRange(s.ar, 0, r, NUM_COLS - 1, "row");
+    else if (s.k === "col") selectRange(1, s.ac, NUM_ROWS, c, "col");
+    else selectRange(s.ar, s.ac, r, c);
   } else selectRange(r, c);
   scrollCellIntoView(r, c);
 }
@@ -345,17 +401,25 @@ nameBox.addEventListener("keydown", (e) => {
 /* structure: insert / delete rows & columns (Excel-style reference adjustment) */
 
 function deleteRowsOrColumns(axis) {
-  const s = selection,
-    at = axis === "r" ? s.r1 : s.c1 + 1,
-    k = axis === "r" ? s.r2 - s.r1 + 1 : s.c2 - s.c1 + 1;
+  const spans = axis === "r" ? rowSpans() : colSpans(),
+    total = countSpans(spans),
+    keepRow = selection.ar,
+    keepCol = selection.ac;
   pushUndo();
-  applyStructureChange(axis, at, -k);
-  const sv = undoStack[undoStack.length - 1];
-  if (axis === "r") selectRange(Math.min(s.r1, NUM_ROWS), s.ac, Math.min(s.r1, NUM_ROWS), s.ac, "cell");
-  else selectRange(s.ar, Math.min(s.c1, NUM_COLS - 1), s.ar, Math.min(s.c1, NUM_COLS - 1), "cell");
+  // Delete from the bottom / right first, so the spans above and to the left keep their positions.
+  for (const [from, to] of [...spans].reverse())
+    applyStructureChange(axis, axis === "r" ? from : from + 1, -(to - from + 1));
+  const first = spans[0][0];
+  if (axis === "r") {
+    const r = Math.min(first, NUM_ROWS);
+    selectRange(r, keepCol, r, keepCol, "cell");
+  } else {
+    const c = Math.min(first, NUM_COLS - 1);
+    selectRange(keepRow, c, keepRow, c, "cell");
+  }
   renderGrid();
   saveWorkbook();
-  showToast(`Deleted ${k} ${axis === "r" ? "row" : "column"}${k > 1 ? "s" : ""}`, "Undo", undo);
+  showToast(`Deleted ${total} ${axis === "r" ? "row" : "column"}${total > 1 ? "s" : ""}`, "Undo", undo);
 }
 function insertRowsOrColumns(axis, after) {
   const s = selection,
@@ -498,18 +562,18 @@ document.addEventListener("paste", (e) => {
 });
 function clearSelection() {
   pushUndo();
-  const b = selectionRect();
-  for (let r = b.r1; r <= b.r2; r++)
-    for (let c = b.c1; c <= b.c2; c++) delete activeSheet().d[cellAddress(r, c)];
+  for (const b of selectedRanges())
+    for (let r = b.r1; r <= b.r2; r++)
+      for (let c = b.c1; c <= b.c2; c++) delete activeSheet().d[cellAddress(r, c)];
   renderGrid();
   saveWorkbook();
 }
 /* formatting */
 function applyFormat(fn) {
   pushUndo();
-  const b = selectionRect();
-  for (let r = b.r1; r <= b.r2; r++)
-    for (let c = b.c1; c <= b.c2; c++) fn(formatFor(cellAddress(r, c)), cellAddress(r, c));
+  for (const b of selectedRanges())
+    for (let r = b.r1; r <= b.r2; r++)
+      for (let c = b.c1; c <= b.c2; c++) fn(formatFor(cellAddress(r, c)), cellAddress(r, c));
   renderGrid();
   saveWorkbook();
 }
@@ -748,8 +812,8 @@ function contextMenuItems() {
       ["Insert " + pluralize(nc, "column") + " left", "inscl"],
       ["Insert " + pluralize(nc, "column") + " right", "inscr"],
     ],
-    dr = ["Delete " + pluralize(nr, "row"), "delr", "Ctrl+-"],
-    dc = ["Delete " + pluralize(nc, "column"), "delc", "Ctrl+-"];
+    dr = ["Delete " + pluralize(countSpans(rowSpans()), "row"), "delr", "Ctrl+-"],
+    dc = ["Delete " + pluralize(countSpans(colSpans()), "column"), "delc", "Ctrl+-"];
   if (s.k === "row") return [...base, ...ir, dr, "-", ["Clear contents", "clear", "Del"]];
   if (s.k === "col") return [...base, ...ic, dc, "-", ["Clear contents", "clear", "Del"]];
   return [...base, ...ir, ...ic, "-", dr, dc, "-", ["Clear contents", "clear", "Del"]];
@@ -1030,16 +1094,20 @@ gridScroller.addEventListener("pointerdown", (e) => {
           +el.dataset.r <= selection.r2 &&
           +el.dataset.c >= selection.c1 &&
           +el.dataset.c <= selection.c2;
-        if (!inSel) selectFromPointer(el, false);
+        if (!inSel && !(selectMode && el.tagName === "TH")) selectFromPointer(el, false);
         navigator.vibrate && navigator.vibrate(15);
         openContextMenuAt(pd.x, pd.y);
       }
     }, 480);
     if (el.tagName === "TH" || selectMode) {
       // Touch on a row number / column letter (or any cell in Select mode): select now and keep extending while dragging.
-      selectFromPointer(el, false);
+      // In Select mode every row number / column letter you touch is ADDED to the selection; touch it again to remove it.
+      const addMode = selectMode && el.tagName === "TH";
+      if (addMode) addToSelection(el, true);
+      else selectFromPointer(el, false);
       dragState = {
         kind: el.tagName === "TD" ? "c" : el.classList.contains("rh") ? "r" : el.dataset.c !== undefined ? "k" : null,
+        multi: addMode,
       };
       lastPointer = { x: e.clientX, y: e.clientY };
       startAutoScroll();
@@ -1051,10 +1119,14 @@ gridScroller.addEventListener("pointerdown", (e) => {
   gridScroller.focus({
     preventScroll: true,
   });
-  selectFromPointer(el, e.shiftKey);
+  // Ctrl/Cmd+click adds another row, column or cell range; Shift+click extends the current one.
+  const multi = (e.ctrlKey || e.metaKey) && el.dataset.all === undefined;
+  if (multi) addToSelection(el);
+  else selectFromPointer(el, e.shiftKey);
   dragState = {
     kind:
       el.tagName === "TD" ? "c" : el.classList.contains("rh") ? "r" : el.dataset.c !== undefined ? "k" : null,
+    multi,
   };  lastPointer = { x: e.clientX, y: e.clientY };
   startAutoScroll();
 });
@@ -1073,7 +1145,8 @@ function dragSelectTo(x, y) {
     t = el && el.closest && el.closest("td[data-r],th[data-r],th[data-c]");
   if (!t || !dragState) return;
   const r = +t.dataset.r,
-    c = +t.dataset.c;
+    c = +t.dataset.c,
+    keep = dragState.multi ? extraRanges : null; // ranges picked earlier with Ctrl / in Select mode
   if (dragState.kind === "p") {
     if (t.tagName === "TD") updatePointing(r, c);
     return;
@@ -1082,6 +1155,10 @@ function dragSelectTo(x, y) {
   else if (dragState.kind === "r" && t.classList.contains("rh")) selectRange(selection.ar, 0, r, NUM_COLS - 1, "row");
   else if (dragState.kind === "k" && t.dataset.c !== undefined && t.tagName === "TH")
     selectRange(1, selection.ac, NUM_ROWS, c, "col");
+  if (keep) {
+    extraRanges = keep;
+    paintSelection();
+  }
 }
 /* Select mode (touch): dragging selects cells instead of scrolling the sheet. */
 let selectMode = false,
@@ -1093,7 +1170,7 @@ actions.selmode = () => {
   qs("#selbtn").classList.toggle("on", selectMode);
   showToast(
     selectMode
-      ? "Select mode ON: drag over cells, row numbers or column letters. Tap ☑ again to scroll."
+      ? "Select mode ON: drag over cells; tap row numbers or column letters to add several (tap again to remove). Tap ☑ again to scroll."
       : "Select mode off: dragging scrolls the sheet.",
   );
 };
@@ -1130,7 +1207,8 @@ addEventListener("pointerup", (e) => {
   pd = null;
   if (p.lp || p.moved) return;
   const now = Date.now();
-  selectFromPointer(p.el, false);
+  // Headers (and every touch in Select mode) were already handled on touch-down.
+  if (!(p.el.tagName === "TH" || selectMode)) selectFromPointer(p.el, false);
   if (p.el.tagName === "TD") {
     if (now - lastTapTime < 350 && selection.ar === +p.el.dataset.r && selection.ac === +p.el.dataset.c) {
       startEdit();
